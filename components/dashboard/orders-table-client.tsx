@@ -139,12 +139,15 @@ function AccessBadge({ access }: { access: OrderAccess }) {
         onClick={(e) => e.stopPropagation()}
         aria-label={label}
         style={{
-          display: "inline-flex", alignItems: "center", justifyContent: "center",
-          width: 20, height: 20, borderRadius: 99, flexShrink: 0, cursor: "default",
-          background: failed ? "var(--tone-red-1)" : "var(--tone-green-1)", color,
+          display: "inline-flex", alignItems: "center", gap: 4,
+          fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
+          flexShrink: 0, whiteSpace: "nowrap", cursor: "default",
+          border: `1px solid ${color}`, color,
+          background: failed ? "var(--tone-red-1)" : "var(--tone-green-1)",
         }}
       >
         {failed ? <XIcon size={12} strokeWidth={3} /> : <UserCheckIcon size={12} strokeWidth={2.5} />}
+        {failed ? "Pristup ✗" : "Pristup"}
       </TooltipTrigger>
       <TooltipContent>{tip}</TooltipContent>
     </Tooltip>
