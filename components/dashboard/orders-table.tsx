@@ -3,7 +3,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { loadFxSettings } from "@/lib/utils/fx";
 import { parseOrderFilters, applyOrderFilters } from "@/lib/orders/order-filters";
 import { computeSubscriptionOrdinals } from "@/lib/utils/subscription-ordinal";
-import { OrdersTableClient, type OrderRow } from "./orders-table-client";
+import { OrdersTableClient, type OrderRow, type OrderAccess } from "./orders-table-client";
 
 // ── constants ──────────────────────────────────────────────────────────────────
 
@@ -75,6 +75,25 @@ export async function OrdersTable({ searchParams }: Props) {
     }))
   );
   const subscriptionSeq = Object.fromEntries(subscriptionSeqMap);
+
+  // Circle access granted by Orderly for these orders (one row per access group).
+  const access: Record<string, OrderAccess> = {};
+  if (orders.length) {
+    const { data: grants } = await supabase
+      .from("circle_grants")
+      .select("order_id, status, granted_at, last_error")
+      .in("order_id", orders.map((o) => o.id));
+    for (const g of grants ?? []) {
+      const a = (access[g.order_id] ??= { ok: 0, error: 0, granted_at: null, last_error: null });
+      if (g.status === "ok") {
+        a.ok++;
+        if (g.granted_at && (!a.granted_at || g.granted_at < a.granted_at)) a.granted_at = g.granted_at;
+      } else {
+        a.error++;
+        a.last_error = g.last_error ?? a.last_error;
+      }
+    }
+  }
   const total   = count ?? 0;
   const pages   = Math.ceil(total / PAGE_SIZE);
   const from    = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -116,6 +135,7 @@ export async function OrdersTable({ searchParams }: Props) {
             baseCurrency={fx.baseCurrency}
             exchangeRates={fx.rates}
             subscriptionSeq={subscriptionSeq}
+            access={access}
           />
 
           {/* pagination */}

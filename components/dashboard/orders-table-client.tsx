@@ -17,6 +17,7 @@ import {
 import { formatCurrency } from "@/lib/utils/currency";
 import { toBase } from "@/lib/utils/fx";
 import { SubscriptionDots } from "@/components/dashboard/subscription-dots";
+import { UserCheckIcon, XIcon } from "lucide-react";
 
 // ── types ──────────────────────────────────────────────────────────────────────
 
@@ -44,6 +45,14 @@ export interface OrderRow {
   updated_at: string;
   sites: { name: string; color_hex: string } | null;
   order_items: OrderItem[];
+}
+
+// Circle access Orderly granted for an order (circle_grants rows).
+export interface OrderAccess {
+  ok: number;
+  error: number;
+  granted_at: string | null;
+  last_error: string | null;
 }
 
 // ── lookups ────────────────────────────────────────────────────────────────────
@@ -114,6 +123,31 @@ function StatusBadge({ status }: { status: string }) {
       <span style={{ width: 5, height: 5, borderRadius: "50%", background: s.color, flexShrink: 0 }} />
       {s.label}
     </span>
+  );
+}
+
+function AccessBadge({ access }: { access: OrderAccess }) {
+  const failed = access.error > 0;
+  const color = failed ? "var(--tone-red)" : "var(--tone-green)";
+  const label = failed ? "Pristup: greška" : "Pristup dodat";
+  const tip = failed
+    ? `Dodavanje pristupa nije uspelo${access.last_error ? `: ${access.last_error.slice(0, 160)}` : ""}`
+    : `Nalog napravljen i pristup dodat${access.granted_at ? ` ${fullDate(access.granted_at)}` : ""}`;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        onClick={(e) => e.stopPropagation()}
+        aria-label={label}
+        style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center",
+          width: 20, height: 20, borderRadius: 99, flexShrink: 0, cursor: "default",
+          background: failed ? "var(--tone-red-1)" : "var(--tone-green-1)", color,
+        }}
+      >
+        {failed ? <XIcon size={12} strokeWidth={3} /> : <UserCheckIcon size={12} strokeWidth={2.5} />}
+      </TooltipTrigger>
+      <TooltipContent>{tip}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -298,12 +332,14 @@ function TableRow({
   baseCurrency,
   exchangeRates,
   subscriptionSeq,
+  access,
 }: {
   order: OrderRow;
   onClick: () => void;
   baseCurrency: string;
   exchangeRates: Record<string, number>;
   subscriptionSeq?: number | null;
+  access?: OrderAccess;
 }) {
   const firstItem  = order.order_items[0];
   const extraItems = order.order_items.length - 1;
@@ -388,7 +424,10 @@ function TableRow({
 
       {/* Status */}
       <td style={{ padding: "10px 16px", verticalAlign: "middle" }}>
-        <StatusBadge status={order.status} />
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <StatusBadge status={order.status} />
+          {access && <AccessBadge access={access} />}
+        </div>
       </td>
 
       {/* Iznos */}
@@ -425,6 +464,7 @@ interface Props {
   baseCurrency?: string;
   exchangeRates?: Record<string, number>;
   subscriptionSeq?: Record<string, number>;
+  access?: Record<string, OrderAccess>;
 }
 
 export function OrdersTableClient({
@@ -432,6 +472,7 @@ export function OrdersTableClient({
   baseCurrency = "EUR",
   exchangeRates = {},
   subscriptionSeq = {},
+  access = {},
 }: Props) {
   const [selected, setSelected] = useState<OrderRow | null>(null);
   const [open, setOpen] = useState(false);
@@ -483,6 +524,7 @@ export function OrdersTableClient({
                   baseCurrency={baseCurrency}
                   exchangeRates={exchangeRates}
                   subscriptionSeq={subscriptionSeq[order.id]}
+                  access={access[order.id]}
                 />
               ))
             )}
@@ -500,7 +542,19 @@ export function OrdersTableClient({
                   <SheetTitle>
                     Porudžbina {selected.woo_order_id ? `#${selected.woo_order_id}` : selected.id.slice(0, 8)}
                   </SheetTitle>
-                  <StatusBadge status={selected.status} />
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <StatusBadge status={selected.status} />
+                    {access[selected.id] && (
+                      <span style={{
+                        fontSize: 11, fontWeight: 500,
+                        color: access[selected.id].error ? "var(--tone-red)" : "var(--tone-green)",
+                      }}>
+                        {access[selected.id].error
+                          ? "Dodavanje pristupa nije uspelo"
+                          : `Pristup dodat${access[selected.id].granted_at ? ` ${fullDate(access[selected.id].granted_at!)}` : ""}`}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <SheetCloseButton />
               </SheetHeader>
