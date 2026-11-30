@@ -4,6 +4,8 @@ import { useRealtimeOrdersContext } from "@/lib/contexts/realtime-orders-context
 import type { RealtimeOrder } from "@/lib/hooks/use-realtime-orders";
 import { toBase, DEFAULT_RATES } from "@/lib/utils/fx";
 import { SubscriptionDots } from "@/components/dashboard/subscription-dots";
+import { AccessBadge } from "@/components/dashboard/orders-table-client";
+import type { OrderAccess } from "@/lib/orders/access";
 import { RadioIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -121,10 +123,12 @@ function OrderRow({
   order,
   isFresh,
   seq,
+  access,
 }: {
   order: RealtimeOrder;
   isFresh: boolean;
   seq?: number | null;
+  access?: OrderAccess;
 }) {
 
   return (
@@ -222,6 +226,11 @@ function OrderRow({
 
       {/* status badge */}
       <StatusBadge status={order.status} />
+
+      {/* Circle access granted by Orderly */}
+      <span style={{ width: 84, flexShrink: 0, display: "flex", justifyContent: "flex-start" }}>
+        {access && <AccessBadge access={access} />}
+      </span>
 
       {/* amount */}
       <span
@@ -333,6 +342,20 @@ export function LiveFeed() {
     })();
   }, [visible]);
 
+  // Circle access lands a few seconds after the order, so poll it for the
+  // visible rows.
+  const visibleIds = visible.map((o) => o.id).join(",");
+  const { data: accessData } = useSWR(
+    visibleIds ? `/api/orders/access?ids=${visibleIds}` : null,
+    async (url: string): Promise<{ access: Record<string, OrderAccess> }> => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("access fetch failed");
+      return res.json();
+    },
+    { refreshInterval: 15_000 }
+  );
+  const accessMap = accessData?.access ?? {};
+
   return (
     <>
       <style>{STYLES}</style>
@@ -428,6 +451,7 @@ export function LiveFeed() {
                 order={order}
                 isFresh={freshIds.has(order.id)}
                 seq={order.subscription_seq ?? seqMap[order.id]}
+                access={accessMap[order.id]}
               />
             ))}
           </div>

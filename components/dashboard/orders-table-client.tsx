@@ -18,6 +18,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { toBase } from "@/lib/utils/fx";
 import { SubscriptionDots } from "@/components/dashboard/subscription-dots";
 import { UserCheckIcon, XIcon } from "lucide-react";
+import type { OrderAccess } from "@/lib/orders/access";
 
 // ── types ──────────────────────────────────────────────────────────────────────
 
@@ -47,13 +48,7 @@ export interface OrderRow {
   order_items: OrderItem[];
 }
 
-// Circle access Orderly granted for an order (circle_grants rows).
-export interface OrderAccess {
-  ok: number;
-  error: number;
-  granted_at: string | null;
-  last_error: string | null;
-}
+export type { OrderAccess } from "@/lib/orders/access";
 
 // ── lookups ────────────────────────────────────────────────────────────────────
 
@@ -126,7 +121,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function AccessBadge({ access }: { access: OrderAccess }) {
+export function AccessBadge({ access }: { access: OrderAccess }) {
   const failed = access.error > 0;
   const color = failed ? "var(--tone-red)" : "var(--tone-green)";
   const label = failed ? "Pristup: greška" : "Pristup dodat";
