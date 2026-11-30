@@ -15,6 +15,7 @@ import { fetchCirclePhone } from "@/lib/sync/circle";
 import { fetchStripeRefunds, isFullyRefunded } from "@/lib/sync/refunds";
 import { saveStripeRefunds } from "@/lib/sync/refunds-db";
 import { isPaidStatus, processOrderCircleAccess } from "@/lib/circle/access";
+import { processOrderMailerLite } from "@/lib/mailerlite/buyers";
 
 // Fetch the real processor fee for a charge/invoice, in the order currency.
 // Returns null if it can't be resolved (caller falls back to the 5% estimate).
@@ -207,6 +208,9 @@ export async function POST(
   if (isPaidStatus(normalized.status)) {
     await processOrderCircleAccess(supabase, row.id).catch((e) =>
       console.error("[stripe-webhook] circle access failed:", e)
+    );
+    await processOrderMailerLite(supabase, row.id).catch((e) =>
+      console.error("[stripe-webhook] mailerlite failed:", e)
     );
   }
 

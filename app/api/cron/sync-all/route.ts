@@ -5,6 +5,7 @@ import { syncThinkificSite } from "@/lib/sync/sync-thinkific-site";
 import { syncMetaAccount } from "@/lib/sync/sync-meta-account";
 import { syncRecentStripeRefunds } from "@/lib/sync/refunds-db";
 import { sweepCircleAccess } from "@/lib/circle/access";
+import { sweepMailerLite } from "@/lib/mailerlite/buyers";
 
 // Daily Vercel cron — safety net behind the webhooks:
 //   • WooCommerce: re-pull orders changed in the last WOO_LOOKBACK_DAYS, which
@@ -69,9 +70,11 @@ export async function GET(request: NextRequest) {
 
   // Runs after the Woo pull so orders it just caught up on are covered too.
   const circle = await sweepCircleAccess(supabase).catch((e) => ({ error: String(e) }));
+  const mailerlite = await sweepMailerLite(supabase).catch((e) => ({ error: String(e) }));
 
   const summary = {
     circle,
+    mailerlite,
     sites: siteResults.map((r, i) => ({
       site: sites[i].name,
       platform: sites[i].platform,

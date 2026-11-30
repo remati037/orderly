@@ -6,6 +6,7 @@ import { verifyHmacSignature } from "@/lib/sync/hmac-signature";
 import { syncWooOrderRefunds } from "@/lib/sync/refunds-db";
 import { markWooOrdersTrashed } from "@/lib/sync/sync-woo-site";
 import { processOrderCircleAccess } from "@/lib/circle/access";
+import { processOrderMailerLite } from "@/lib/mailerlite/buyers";
 
 export async function POST(
   request: NextRequest,
@@ -100,6 +101,10 @@ export async function POST(
     // Never fails the webhook; the daily cron sweep retries errors.
     await processOrderCircleAccess(supabase, orderId).catch((e) =>
       console.error("[woo-webhook] circle access failed:", e)
+    );
+    // Paid order with a MailerLite-mapped product → add the buyer to the group.
+    await processOrderMailerLite(supabase, orderId).catch((e) =>
+      console.error("[woo-webhook] mailerlite failed:", e)
     );
 
     await logSync(supabase, siteId, "webhook", "success", 1);
