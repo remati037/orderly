@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { fetchWidgetOrders, summarizeWidget } from "@/lib/stats/widget";
+import { fetchWidgetData, summarizeWidget } from "@/lib/stats/widget";
 import { adminClient } from "@/lib/supabase/admin";
 import { loadFxSettings } from "@/lib/utils/fx";
 
@@ -24,11 +24,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     return NextResponse.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
 
   const now = new Date();
-  const [fx, orders] = await Promise.all([loadFxSettings(supabase), fetchWidgetOrders(supabase, now)]);
-  if (orders.error) return fail("widget orders", orders.error);
+  const [fx, data] = await Promise.all([loadFxSettings(supabase), fetchWidgetData(supabase, now)]);
+  if (data.error) return fail("widget data", data.error);
 
   return NextResponse.json(
-    { at: now.toISOString(), currency: fx.baseCurrency, ...summarizeWidget(orders.data, fx.rates, now) },
+    { at: now.toISOString(), currency: fx.baseCurrency, ...summarizeWidget(data.orders, data.refunds, fx.rates, now) },
     { headers: { "Cache-Control": "public, s-maxage=60" } }
   );
 }
