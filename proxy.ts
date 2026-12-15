@@ -26,6 +26,9 @@ const PUBLIC_ROUTES = [
   /^\/api\/support\/sites$/,
   /^\/api\/support\/customer$/,
   /^\/api\/support\/customers\/summary$/,
+  // Sales aggregates for a widget, no customer data. The slug is checked against
+  // settings.widget_slug_sha256.
+  /^\/api\/w\/[^/]+$/,
 ];
 
 export default async function proxy(request: NextRequest) {
